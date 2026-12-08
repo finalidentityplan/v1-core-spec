@@ -4,6 +4,10 @@
 
 本文是 [02-core.md](02-core.md) 的测试向量补充。
 
+本文的数值来自规范性数据文件
+[`vectors/fip1-vectors.json`](../vectors/fip1-vectors.json)。该 JSON 是规范来源；
+本文的表格只是便于阅读的摘要，两者不一致时以 JSON 为准，并视为本文档缺陷。
+
 ## 1. 输入
 
 ```
@@ -157,7 +161,8 @@ FIP01CHA || nonce || r
 - 使用确定性签名模式比较主动签名包 SHA-256；
 - 使用固定 nonce/r 比较挑战包 SHA-256。
 
-测试向量是规范性数据，不依赖任何特定实现或仓库。
+测试向量是规范性数据（[`vectors/fip1-vectors.json`](../vectors/fip1-vectors.json)），
+不依赖任何特定实现或仓库。
 
 ## 8. 说明
 

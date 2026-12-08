@@ -15,6 +15,7 @@ Identity Plan, the public API manual, and the core test vectors.
 | [02-core.md](en/02-core.md) | Root secret, mnemonic, KDF, four variants, certificate, signatures, challenge |
 | [03-api.md](en/03-api.md) | Public API, objects, errors, lifetime |
 | [04-vectors.md](en/04-vectors.md) | K=0 vectors: mnemonic, PK set, certificate, H, package hashes |
+| [vectors/fip1-vectors.json](vectors/fip1-vectors.json) | **normative** machine-readable test vector (source for 04-vectors.md) |
 
 Chinese counterparts:
 

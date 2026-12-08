@@ -14,6 +14,7 @@
 | [02-core.md](zh/02-core.md) | 根秘密、助记词、KDF、四变体、证书、签名、挑战 |
 | [03-api.md](zh/03-api.md) | 公开 API、对象、错误、生命周期 |
 | [04-vectors.md](zh/04-vectors.md) | K=0 向量：助记词、PK 集合、证书、H、包哈希 |
+| [vectors/fip1-vectors.json](vectors/fip1-vectors.json) | **规范性**机器可读测试向量（04 文档的数据来源） |
 
 英文对应版本：
 

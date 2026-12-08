@@ -5,6 +5,11 @@ Website: [finalidentityplan.org](https://finalidentityplan.org)
 This document supplements
 [02-core.md](02-core.md).
 
+The values below come from the normative data file
+[`vectors/fip1-vectors.json`](../vectors/fip1-vectors.json). That JSON is the
+normative source; the tables here are a readable summary, and if the two
+disagree the JSON wins and this document is defective.
+
 ## 1. Inputs
 
 ```
@@ -159,7 +164,8 @@ An implementation may use these vectors as follows:
 - compare the active package SHA-256 using deterministic signing;
 - compare the challenge package SHA-256 using the fixed nonce/r.
 
-The vectors are normative data and do not depend on any implementation or
+The vectors are normative data
+([`vectors/fip1-vectors.json`](../vectors/fip1-vectors.json)) and do not depend on any implementation or
 repository.
 
 ## 8. Notes
