@@ -20,12 +20,10 @@
 | `not_before`、`not_after` | Unix 秒，在 `Z` 中为小端序 |
 | `metadata` | 测试证书使用的元数据条目 |
 | `active_package_sha256`、`active_package_len` | 确定性主动签名包 |
-| `challenge_package_sha256`、`challenge_package_len` | 确定性挑战包 |
-| `nonce_hex`、`r_hex` | 固定的挑战输入，用于复现 |
 | `data_utf8` | 主动签名所签的数据 |
 
-包哈希之所以可复现，是因为生成器使用确定性签名（`opt_rand = PK.seed`）
-和固定的挑战 `r`。真实实现必须使用随机化签名。
+包哈希之所以可复现，是因为生成器使用确定性签名（`opt_rand = PK.seed`）。
+真实实现必须使用随机化签名。
 
 `K = 0` 是公开值，绝不能用于真实身份。
 

@@ -21,13 +21,11 @@ normative and the document is defective.
 | `not_before`, `not_after` | Unix seconds, little-endian in `Z` |
 | `metadata` | metadata entries used by the test certificate |
 | `active_package_sha256`, `active_package_len` | deterministic active signature package |
-| `challenge_package_sha256`, `challenge_package_len` | deterministic challenge package |
-| `nonce_hex`, `r_hex` | fixed challenge inputs, for reproducibility |
 | `data_utf8` | signed data for the active package |
 
 Package hashes are reproducible because the generator uses deterministic
-signing (`opt_rand = PK.seed`) and a fixed challenge `r`. Randomized signing is
-what a real implementation must use.
+signing (`opt_rand = PK.seed`). Randomized signing is what a real
+implementation must use.
 
 `K = 0` is public and must never be used for a real identity.
 

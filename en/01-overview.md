@@ -28,15 +28,14 @@ This document defines only:
 - four-slot key derivation;
 - four SLH-DSA variants;
 - the public-key certificate;
-- active signatures;
-- challenge-response.
+- active signatures.
 
 All inputs and outputs are byte strings. Byte formats, lengths, orders, and
 failure conditions are fixed by [02-core.md](02-core.md).
 
 ## 3. Core Components
 
-The core has the following six components. Each component's inputs, outputs,
+The core has the following five components. Each component's inputs, outputs,
 and failure conditions are fixed in the normative document.
 
 | ID | Component | Main input | Main output |
@@ -46,11 +45,9 @@ and failure conditions are fixed in the normative document.
 | C3 | Four SLH-DSA variants | Message, context, secret key | Four signatures |
 | C4 | Public-key certificate construction | Four public keys, validity, metadata | Certificate byte string |
 | C5 | Active signature | Arbitrary data, certificate, secret key | Active signature package |
-| C6 | Challenge-response | 32-byte challenge, random value, certificate, secret key | Challenge-response package |
 
 C1 and C2 are deterministic. The randomized mode of C3 uses the operating
-system random source. The random value r in C6 must be generated from the
-operating system random source.
+system random source.
 
 ## 4. Trust Model
 
@@ -65,11 +62,10 @@ trusted public-key store, or uses a certificate it already holds. H is not a
 signature and not an authentication tag. An attacker can compute a fully
 self-consistent H for their own public-key set.
 
-Active signatures and challenge-response only prove that the signer holds
-the four private keys corresponding to the certificate. They do not prove a
-real-world identity, and they do not replace registration. The validity
-period, metadata, and H of a certificate do not authenticate a real-world
-identity.
+Active signatures only prove that the signer holds the four private keys
+corresponding to the certificate. They do not prove a real-world identity,
+and they do not replace registration. The validity period, metadata, and H of
+a certificate do not authenticate a real-world identity.
 
 ## 5. Rationale for Four Hash Slots
 
@@ -105,13 +101,12 @@ This specification uses `FIP/1` as the editorial identifier of the protocol
 suite. `FIP/1` is used only for documents and version labels. It is not an
 input to key derivation and not an implicit input to signature verification.
 
-The core uses three fixed 8-byte ASCII domain strings:
+The core uses two fixed 8-byte ASCII domain strings:
 
 | String | Purpose |
 |---|---|
 | `FIP01CRT` | Public-key certificate header; included in the certificate H calculation |
 | `FIP01SIG` | Domain-separation prefix for active signatures |
-| `FIP01CHA` | Domain-separation prefix for challenge-response |
 
 Each string is exactly 8 bytes and contains no NUL. The certificate header
 `FIP01CRT` is both the first 8 bytes of the certificate byte string and the

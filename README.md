@@ -12,7 +12,7 @@ Identity Plan, the public API manual, and the core test vectors.
 | Document | Content |
 |---|---|
 | [01-overview.md](en/01-overview.md) | Architecture, components, trust model |
-| [02-core.md](en/02-core.md) | Root secret, mnemonic, KDF, four variants, certificate, signatures, challenge |
+| [02-core.md](en/02-core.md) | Root secret, mnemonic, KDF, four variants, certificate, signatures |
 | [03-api.md](en/03-api.md) | Public API, objects, errors, lifetime |
 | [04-vectors.md](en/04-vectors.md) | K=0 vectors: mnemonic, PK set, certificate, H, package hashes |
 | [vectors/fip1-vectors.json](vectors/fip1-vectors.json) | **normative** machine-readable test vector (source for 04-vectors.md) |
@@ -35,8 +35,7 @@ The repository defines core byte formats and algorithms only:
 - four-slot key derivation;
 - four SLH-DSA variants;
 - public-key certificate and H;
-- active signatures;
-- challenge-response.
+- active signatures.
 
 ## License
 

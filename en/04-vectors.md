@@ -127,50 +127,21 @@ Expected:
 This vector uses deterministic signing (`opt_rand = PK.seed`); randomized
 mode produces different bytes but MUST still verify.
 
-## 6. Challenge-Response
-
-Inputs:
-
-```
-nonce = 42 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
-        00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
-
-r     = 24 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
-        00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
-```
-
-The deterministic test signature input is:
-
-```
-FIP01CHA || nonce || r
-```
-
-Expected:
-
-| Item | Value |
-|---|---|
-| Package length | 119368 B |
-| Package SHA-256 | `4a0075fd699ad9c8b48b5a2892b88933f77ad4de5d659020188e2a1306972e21` |
-
-This vector fixes r for reproducibility; in the protocol, r MUST be generated
-from a random source.
-
-## 7. Verification
+## 6. Verification
 
 An implementation may use these vectors as follows:
 
 - rebuild the 44 words, `PK_set`, certificate, and H from `K = 0`;
 - compare the complete certificate bytes and H;
-- compare the active package SHA-256 using deterministic signing;
-- compare the challenge package SHA-256 using the fixed nonce/r.
+- compare the active package SHA-256 using deterministic signing.
 
 The vectors are normative data
 ([`vectors/fip1-vectors.json`](../vectors/fip1-vectors.json)) and do not depend on any implementation or
 repository.
 
-## 8. Notes
+## 7. Notes
 
 - H is a certificate index, not a signature.
 - Certificate H is not part of the signed input; active signatures cover
-  `FIP01SIG || m`, and challenges cover `FIP01CHA || nonce || r`.
+  `FIP01SIG || m`.
 - The vectors use `K = 0` and MUST NOT be used for a real identity.

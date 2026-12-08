@@ -23,8 +23,8 @@ defines the core API only.
    slots, or package offsets.
 8. A certificate is not self-authenticating; H is an index, not an
    authentication tag.
-9. This API does not manage trust stores, registration, revocation, nonce
-   replay, or timestamps.
+9. This API does not manage trust stores, registration, revocation,
+   timestamps, or any application-layer protocol state.
 
 ## 2. Constants
 
@@ -42,9 +42,6 @@ FIP1_METADATA_MAX           512
 FIP1_CERT_BASE_BYTES        410
 FIP1_CERT_MAX_BYTES         922
 FIP1_ACTIVE_PACKAGE_BYTES   119432
-FIP1_CHALLENGE_PACKAGE_BYTES 119368
-FIP1_NONCE_BYTES            32
-FIP1_R_BYTES                32
 ```
 
 ## 3. Error Model
@@ -179,25 +176,6 @@ fip1_status fip1_identity_sign(
 - Output is `FIP01SIG || H || m || s`.
 - On success, `*package_len == FIP1_ACTIVE_PACKAGE_BYTES`.
 
-### 5.6 Respond to a Challenge
-
-```c
-fip1_status fip1_identity_respond(
-    const fip1_identity *identity,
-    const fip1_certificate *cert,
-    const uint8_t nonce[FIP1_NONCE_BYTES],
-    uint8_t *package,
-    size_t package_cap,
-    size_t *package_len
-);
-```
-
-- A 32-byte `r` is generated internally.
-- Output is `FIP01CHA || H || nonce || r || s`.
-- `r` MUST NOT be reused.
-- `nonce` is supplied by the verifier.
-- On success, `*package_len == FIP1_CHALLENGE_PACKAGE_BYTES`.
-
 ## 6. Certificate API
 
 ### 6.1 Options and Metadata
@@ -330,28 +308,7 @@ It MUST:
 - verify the four signatures over `FIP01SIG || m`;
 - set `*valid = false` on any failure.
 
-### 6.7 Verify a Challenge Response
-
-```c
-fip1_status fip1_certificate_verify_challenge(
-    const fip1_certificate *cert,
-    const uint8_t nonce[FIP1_NONCE_BYTES],
-    const uint8_t *package,
-    size_t package_len,
-    bool *valid
-);
-```
-
-It MUST:
-
-- check the package magic and exact length;
-- check that the package nonce matches the current challenge;
-- check the r length;
-- check that the package H matches the certificate H;
-- verify the four signatures over `FIP01CHA || nonce || r`;
-- leave nonce replay management to the caller.
-
-### 6.8 Destroy a Certificate
+### 6.7 Destroy a Certificate
 
 ```c
 void fip1_certificate_destroy(fip1_certificate *cert);
@@ -370,16 +327,14 @@ void fip1_certificate_destroy(fip1_certificate *cert);
 | 5 | `fip1_identity_export_mnemonic` | identity | Export mnemonic |
 | 6 | `fip1_identity_destroy` | identity | Destroy identity |
 | 7 | `fip1_identity_sign` | identity | Active signature |
-| 8 | `fip1_identity_respond` | identity | Respond to challenge |
-| 9 | `fip1_certificate_create` | certificate | Create certificate |
-| 10 | `fip1_certificate_import` | certificate | Import raw certificate |
-| 11 | `fip1_certificate_export` | certificate | Export raw certificate |
-| 12 | `fip1_certificate_get_info` | certificate | Inspect certificate |
-| 13 | `fip1_certificate_metadata_count` | certificate | Count metadata entries |
-| 14 | `fip1_certificate_metadata_at` | certificate | Read metadata entry |
+| 8 | `fip1_certificate_create` | certificate | Create certificate |
+| 9 | `fip1_certificate_import` | certificate | Import raw certificate |
+| 10 | `fip1_certificate_export` | certificate | Export raw certificate |
+| 11 | `fip1_certificate_get_info` | certificate | Inspect certificate |
+| 12 | `fip1_certificate_metadata_count` | certificate | Count metadata entries |
+| 13 | `fip1_certificate_metadata_at` | certificate | Read metadata entry |
+| 14 | `fip1_certificate_destroy` | certificate | Destroy certificate |
 | 15 | `fip1_certificate_verify_signature` | certificate | Verify active signature |
-| 16 | `fip1_certificate_verify_challenge` | certificate | Verify challenge response |
-| 17 | `fip1_certificate_destroy` | certificate | Destroy certificate |
 
 ## 8. Non-Public Interfaces
 
@@ -421,14 +376,6 @@ fip1_identity_sign                   # FIP01SIG || H || m || s
 fip1_certificate_verify_signature    # certificate, data, package
 ```
 
-### 9.4 Challenge-Response
-
-```text
-verifier generates nonce
-fip1_identity_respond                # FIP01CHA || H || nonce || r || s
-fip1_certificate_verify_challenge    # certificate, nonce, package
-```
-
 ## 10. Security and Ownership
 
 - The identity object holds all private keys; it MUST NOT be copied,
@@ -440,7 +387,6 @@ fip1_certificate_verify_challenge    # certificate, nonce, package
   certificate is trusted.
 - H is a certificate index; an H match does not make a certificate trusted.
 - Certificate validity enforcement belongs to the caller or an upper layer.
-- Challenge nonce replay management belongs to the caller.
 - This API provides no CA, registration, revocation, timestamp, or
   real-world identity binding.
 
@@ -455,7 +401,6 @@ Conformance tests MUST cover:
 - certificate H and length boundaries;
 - metadata at 0 and 512 bytes;
 - active-signature H/m tamper rejection;
-- challenge nonce/r tamper rejection;
 - domain-string and length checks.
 
 These requirements do not depend on any particular implementation.
@@ -469,8 +414,7 @@ This API uses these decisions:
 2. Certificate import strictly verifies H; a damaged certificate returns
    `FIP1_ERR_HASH`.
 3. `fip1_certificate_get_info` returns a fixed-size copy, not a read-only view.
-4. `fip1_identity_sign` and `fip1_identity_respond` must take a certificate
-   object, because the package contains H and the certificate must match the
-   identity.
+4. `fip1_identity_sign` must take a certificate object, because the package
+   contains H and the certificate must match the identity.
 5. There is no one-shot `identity_create + certificate_create + export`
-   convenience function; the public surface stays at 17 functions.
+   convenience function; the public surface stays at 15 functions.

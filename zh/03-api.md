@@ -16,7 +16,7 @@
 6. 验证函数用 `bool *valid` 区分密码学无效与格式/内部错误。
 7. 公开 API 不暴露 KDF、单变体 SLH-DSA、哈希槽或包内部偏移。
 8. 证书不是自认证的；H 是索引，不是认证标签。
-9. 本 API 不管理信任库、注册、吊销、nonce 重放或时间戳。
+9. 本 API 不管理信任库、注册、吊销、时间戳或任何应用层协议状态。
 
 ## 2. 常量
 
@@ -34,9 +34,6 @@ FIP1_METADATA_MAX           512
 FIP1_CERT_BASE_BYTES        410
 FIP1_CERT_MAX_BYTES         922
 FIP1_ACTIVE_PACKAGE_BYTES   119432
-FIP1_CHALLENGE_PACKAGE_BYTES 119368
-FIP1_NONCE_BYTES            32
-FIP1_R_BYTES                32
 ```
 
 ## 3. 错误模型
@@ -165,25 +162,6 @@ fip1_status fip1_identity_sign(
 - `cert` 必须与身份的 `PK_set` 一致；
 - 输出 `FIP01SIG || H || m || s`；
 - 成功时 `*package_len == FIP1_ACTIVE_PACKAGE_BYTES`。
-
-### 5.6 响应挑战
-
-```c
-fip1_status fip1_identity_respond(
-    const fip1_identity *identity,
-    const fip1_certificate *cert,
-    const uint8_t nonce[FIP1_NONCE_BYTES],
-    uint8_t *package,
-    size_t package_cap,
-    size_t *package_len
-);
-```
-
-- 内部生成 32 B `r`；
-- 输出 `FIP01CHA || H || nonce || r || s`；
-- `r` 不复用；
-- `nonce` 由验证方提供；
-- 成功时 `*package_len == FIP1_CHALLENGE_PACKAGE_BYTES`。
 
 ## 6. 证书 API
 
@@ -315,28 +293,7 @@ fip1_status fip1_certificate_verify_signature(
 - 验证四组签名覆盖 `FIP01SIG || m`；
 - 任意失败时 `*valid = false`。
 
-### 6.7 验证挑战响应
-
-```c
-fip1_status fip1_certificate_verify_challenge(
-    const fip1_certificate *cert,
-    const uint8_t nonce[FIP1_NONCE_BYTES],
-    const uint8_t *package,
-    size_t package_len,
-    bool *valid
-);
-```
-
-必须：
-
-- 检查包 magic 和精确长度；
-- 检查包内 nonce 与本次挑战一致；
-- 检查 r 长度；
-- 检查包内 H 与证书 H 一致；
-- 验证四组签名覆盖 `FIP01CHA || nonce || r`；
-- 调用方负责 nonce 重放管理。
-
-### 6.8 销毁证书
+### 6.7 销毁证书
 
 ```c
 void fip1_certificate_destroy(fip1_certificate *cert);
@@ -355,16 +312,14 @@ void fip1_certificate_destroy(fip1_certificate *cert);
 | 5 | `fip1_identity_export_mnemonic` | identity | 导出助记词 |
 | 6 | `fip1_identity_destroy` | identity | 销毁身份 |
 | 7 | `fip1_identity_sign` | identity | 主动签名 |
-| 8 | `fip1_identity_respond` | identity | 响应挑战 |
-| 9 | `fip1_certificate_create` | certificate | 创建证书 |
-| 10 | `fip1_certificate_import` | certificate | 导入证书原始字节 |
-| 11 | `fip1_certificate_export` | certificate | 导出证书原始字节 |
-| 12 | `fip1_certificate_get_info` | certificate | 查看证书信息 |
-| 13 | `fip1_certificate_metadata_count` | certificate | metadata 条目数 |
-| 14 | `fip1_certificate_metadata_at` | certificate | 读取 metadata 条目 |
+| 8 | `fip1_certificate_create` | certificate | 创建证书 |
+| 9 | `fip1_certificate_import` | certificate | 导入证书原始字节 |
+| 10 | `fip1_certificate_export` | certificate | 导出证书原始字节 |
+| 11 | `fip1_certificate_get_info` | certificate | 查看证书信息 |
+| 12 | `fip1_certificate_metadata_count` | certificate | metadata 条目数 |
+| 13 | `fip1_certificate_metadata_at` | certificate | 读取 metadata 条目 |
+| 14 | `fip1_certificate_destroy` | certificate | 销毁证书 |
 | 15 | `fip1_certificate_verify_signature` | certificate | 验证主动签名 |
-| 16 | `fip1_certificate_verify_challenge` | certificate | 验证挑战响应 |
-| 17 | `fip1_certificate_destroy` | certificate | 销毁证书 |
 
 ## 8. 不公开的接口
 
@@ -406,14 +361,6 @@ fip1_identity_sign                   # 输出 FIP01SIG || H || m || s
 fip1_certificate_verify_signature    # 输入证书、原始数据、包
 ```
 
-### 9.4 挑战响应
-
-```text
-验证方生成 nonce
-fip1_identity_respond                # 输出 FIP01CHA || H || nonce || r || s
-fip1_certificate_verify_challenge    # 输入证书、nonce、包
-```
-
 ## 10. 安全与所有权
 
 - 身份对象包含全部私钥；不得复制、序列化或记录日志。
@@ -422,7 +369,6 @@ fip1_certificate_verify_challenge    # 输入证书、nonce、包
 - 所有验证函数不建立信任；调用方必须自己决定证书是否可信。
 - H 是证书索引；H 匹配不等于证书可信。
 - 证书有效期检查由调用方或上层策略完成。
-- 挑战 nonce 的重放管理由调用方完成。
 - 本 API 不提供 CA、注册、吊销、时间戳或现实身份绑定。
 
 ## 11. 一致性要求
@@ -435,7 +381,6 @@ fip1_certificate_verify_challenge    # 输入证书、nonce、包
 - 证书 H 与长度边界；
 - metadata 0/512 B；
 - 主动签名 H/m 篡改拒绝；
-- 挑战 nonce/r 篡改拒绝；
 - 域字符串和长度检查。
 
 这些要求不依赖任何特定实现。
@@ -448,7 +393,7 @@ fip1_certificate_verify_challenge    # 输入证书、nonce、包
    `fip1_certificate_create` 单独创建。
 2. 证书导入严格校验 H，损坏证书返回 `FIP1_ERR_HASH`。
 3. `fip1_certificate_get_info` 返回固定大小拷贝，不返回只读视图。
-4. `fip1_identity_sign` 和 `fip1_identity_respond` 必须传证书对象，
-   因为包内需要 H，并且必须检查证书与身份匹配。
+4. `fip1_identity_sign` 必须传证书对象，因为包内需要 H，并且必须检查
+   证书与身份匹配。
 5. 不提供一次性 `identity_create + certificate_create + export` 便捷函数，
-   公开面保持 17 个函数。
+   公开面保持 15 个函数。

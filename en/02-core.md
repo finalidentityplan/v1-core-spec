@@ -16,8 +16,7 @@ This document defines an offline-distributable public-key identity, including:
 2. derivation of four SLH-DSA-256s key pairs from the root secret;
 3. four SLH-DSA variants in a fixed order;
 4. construction of a public-key certificate;
-5. active signatures;
-6. challenge-response.
+5. active signatures.
 
 The following normative terms are used:
 
@@ -60,7 +59,6 @@ implementation.
 |---|---|---:|
 | Certificate header | `FIP01CRT` | 8 B |
 | Active signature domain | `FIP01SIG` | 8 B |
-| Challenge-response domain | `FIP01CHA` | 8 B |
 
 Comparisons of these strings MUST be exact, byte-for-byte equality.
 
@@ -72,8 +70,8 @@ Comparisons of these strings MUST be exact, byte-for-byte equality.
   contains duplicates.
 - Silent truncation, fallback, guessing, and best-effort parsing are
   prohibited.
-- If any one of the four signatures or any one field of a challenge response
-  fails, the whole operation fails. Partial success MUST NOT be reported.
+- If any one of the four signatures fails, the whole operation fails. Partial
+  success MUST NOT be reported.
 
 ### 2.4 Terms
 
@@ -399,7 +397,7 @@ H_msg(R, PK.seed, PK.root, C, M)
 ```
 
 The 47-byte output of `B2b47` MUST be used for `H_msg`; `Trunc32` MUST be
-used for the other four functions. A 32-byte BLAKE2b parameterization followed
+used for the other five functions. A 32-byte BLAKE2b parameterization followed
 by truncation MUST NOT be substituted for the 47-byte parameterization.
 
 C is experimental. It is not a FIPS 205 standard algorithm.
@@ -629,58 +627,7 @@ A verifier MUST:
 Verifying `m` without recomputing `d` does not prove that the signature covers
 that data.
 
-## 8. Challenge-Response
-
-### 8.1 Inputs
-
-- The verifier generates and sends a 32-byte `nonce`.
-- The signer generates a 32-byte `r` from the operating-system random source.
-- The signer holds the certificate and the corresponding private keys.
-
-### 8.2 Signing
-
-```
-signed_message = FIP01CHA || nonce || r
-s = SignAll(signed_message)
-```
-
-`s` is the four signatures in the order A, B, C, D, 119,168 B total.
-
-### 8.3 Output Package
-
-```
-ChallengePackage = FIP01CHA || H || nonce || r || s
-```
-
-Length:
-
-```
-8 + 128 + 32 + 32 + 119,168 = 119,368 B
-```
-
-- `H` does not participate in signing and is used only for certificate
-  matching;
-- `nonce` is supplied by the verifier;
-- `r` MUST be included in the signed input and MUST NOT be omitted;
-- `r` MUST NOT be reused.
-
-### 8.4 Verification
-
-A verifier MUST:
-
-1. check that the package starts with `FIP01CHA` and has the exact length;
-2. check that `nonce` matches the current challenge;
-3. check that `r` is 32 B;
-4. check that the package `H` equals the H of the certificate it holds;
-5. verify `s` against `FIP01CHA || nonce || r` with the certificate's four
-   public keys;
-6. record the `nonce` and reject replays; reject the whole package if any
-   signature fails.
-
-Challenge-response proves possession of the four private keys corresponding
-to the certificate. It does not prove a real-world identity.
-
-## 9. Failure Handling and Conformance
+## 8. Failure Handling and Conformance
 
 The whole operation MUST be rejected if:
 
@@ -689,7 +636,6 @@ The whole operation MUST be rejected if:
 - the recomputed `H` does not match;
 - the active signature package's `H` or `m` does not match the verifier's
   data;
-- the challenge's `nonce` or `r` does not match, or has the wrong length;
 - `s` is not exactly 119,168 B;
 - any one of the four SLH-DSA signatures fails;
 - parsing encounters an unknown, duplicate, out-of-range, or trailing byte.
@@ -699,19 +645,18 @@ The following are prohibited:
 - verifying only a subset of the signatures;
 - falling back to another hash or parameter set after failure;
 - treating the package `H` as a trust source;
-- omitting the recomputation of `d` and verifying only `m`;
-- reusing `r` in another challenge.
+- omitting the recomputation of `d` and verifying only `m`.
 
-## 10. Security Considerations
+## 9. Security Considerations
 
-### 10.1 Certificate and H
+### 9.1 Certificate and H
 
 A certificate is not self-authenticating. H is an index and consistency check,
 not a signature. An attacker can construct a fully self-consistent H for their
 own `PK_set`. Certificate authenticity comes from registration or an
 independent trusted channel.
 
-### 10.2 Four Signatures
+### 9.2 Four Signatures
 
 Verification requires all four signatures. If the four keys are independent,
 an attacker must forge all four; if any one remains secure, the AND composition
@@ -719,7 +664,7 @@ remains unforgeable. The four keys originate from one root secret, so
 independence depends on the derivation in Section 4. That derivation is a
 custom construction and has no formal proof.
 
-### 10.3 Mnemonic
+### 9.3 Mnemonic
 
 - root entropy is 280 bit;
 - the 16-bit checksum is not a MAC;
@@ -728,23 +673,22 @@ custom construction and has no formal proof.
   used;
 - leaking the phrase leaks all private keys.
 
-### 10.4 Variant Status
+### 9.4 Variant Status
 
 A and B are FIPS 205 standard parameter sets. C and D are experimental,
 non-standard instantiations with no formal analysis or third-party
 interoperability proof. They MUST NOT be presented as FIPS 205 in contexts
 that require standards compliance.
 
-### 10.5 Active Signatures and Challenges
+### 9.5 Active Signatures
 
 - The active signature package does not contain `d`; the verifier MUST hold
   and recompute `d`.
-- Neither H participates in signing. A verifier MUST treat both as untrusted
-  matching hints.
-- Challenge nonces MUST be unique and r MUST be fresh.
-- None of these mechanisms establishes a real-world identity binding.
+- The package H does not participate in signing. A verifier MUST treat it as
+  an untrusted matching hint.
+- Active signatures do not establish a real-world identity binding.
 
-### 10.6 Unproven Items
+### 9.6 Unproven Items
 
 The following have no formal proof and MUST be treated as custom and
 unaudited:
@@ -755,7 +699,7 @@ unaudited:
 - security of the C and D variants;
 - registration and out-of-band verification procedures.
 
-## 11. Conformance and Test Vectors
+## 10. Conformance and Test Vectors
 
 A conforming implementation MUST pass tests in the following categories:
 
@@ -767,8 +711,7 @@ A conforming implementation MUST pass tests in the following categories:
 4. certificate H recomputation, metadata boundaries `0` and `512`, and
    rejection of oversized metadata;
 5. active-signature package rejection when H or m is replaced;
-6. challenge package rejection on nonce/r tampering or wrong lengths;
-7. all domain-string and length checks.
+6. all domain-string and length checks.
 
 Concrete test vectors are in [04-vectors.md](04-vectors.md). The constants,
 domain strings, lengths, and orders fixed in this document are the normative
